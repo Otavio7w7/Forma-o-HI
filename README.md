@@ -163,6 +163,40 @@ flowchart LR
 </details>
 
 <details>
+<summary><b>📂 Meus arquivos (pasta local)</b> — <code>Assets/meus-arquivos.js</code></summary>
+
+<br/>
+
+- Carregado pela home e pelas 15 etapas. Funciona no **Google Chrome** e no
+  **Microsoft Edge** (File System Access API); nos outros navegadores mostra
+  um aviso.
+- Na primeira vez o colaborador clica em **"Criar minha pasta de formação"**
+  e escolhe a pasta **Documentos**. O site cria:
+
+  ```
+  Documentos\Formação HI\
+    01 - Fundamentos\
+    02 - HIstudio\
+    …
+    15 - Conclusão\
+  ```
+
+- Cada etapa ganha, acima da `.etapa-nav`, o quadro **"Meus arquivos desta
+  etapa"**: lista a subpasta da etapa (arquivos e pastas), **adiciona
+  arquivos** (botão ou arrastar e soltar), **abre/baixa** e **exclui**
+  arquivos. Projetos do HIstudio, HIscada Pro etc. continuam sendo salvos
+  pelo próprio programa, direto na subpasta mostrada no quadro.
+- A home mostra o bloco **"Minha pasta de formação"** logo abaixo do
+  progresso (criar, status e trocar pasta).
+- **Os arquivos não saem do PC.** O navegador guarda só a referência da
+  pasta (IndexedDB `formacaoHI.arquivos`). Em uma nova sessão ele pode pedir
+  **"Permitir acesso"** de novo (um clique).
+- Se a pasta for apagada ou movida, o quadro volta para "Criar minha pasta".
+- Os nomes das subpastas ficam na lista `ETAPAS` no topo do script.
+
+</details>
+
+<details>
 <summary><b>🔎 Busca no conteúdo</b> — <code>Assets/busca-conteudo.js</code></summary>
 
 <br/>
