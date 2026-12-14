@@ -11,6 +11,9 @@
    - Etapas: quadro montado antes da .etapa-nav
      (número lido de .btn-concluir[data-etapa]).
    - Home: bloco montado logo após #progressoFormacao.
+   - Com login (Assets/conta.js), registra no Supabase SÓ a lista
+     da pasta (nome, tipo, tamanho, data) para o painel ADM.
+     Tabela arquivos_formacao (supabase/configuracao.sql).
 ========================================================= */
 
 (function () {
@@ -123,6 +126,7 @@
         await criarEstrutura(raiz);
         await gravarConfig("raiz", raiz);
         await gravarConfig("base", escolhida.name === RAIZ ? "" : escolhida.name);
+        registrarTudo(raiz);
         return true;
     }
 
@@ -130,6 +134,84 @@
         var ok = await permissao(raiz, true);
         if (ok) await criarEstrutura(raiz);
         return ok;
+    }
+
+    /* ---------- Registro no painel ADM (só nomes, tamanhos e datas) ---------- */
+
+    var MAX_ITENS = 300;
+    var pendentes = {};
+    var enviando = false;
+
+    function conta() {
+        var c = window.FormacaoHIConta;
+        return c && typeof c.rest === "function" ? c : null;
+    }
+
+    function registrar(etapa, itens) {
+        pendentes[etapa] = (itens || []).slice(0, MAX_ITENS);
+        enviarPendentes();
+    }
+
+    function enviarPendentes() {
+        var c = conta();
+        var usuario = c && c.usuario();
+        if (!usuario || enviando) return;
+        var etapas = Object.keys(pendentes);
+        if (!etapas.length) return;
+
+        var agora = new Date().toISOString();
+        var linhas = etapas.map(function (e) {
+            return { user_id: usuario.id, etapa: Number(e), arquivos: pendentes[e], atualizado_em: agora };
+        });
+        pendentes = {};
+        enviando = true;
+
+        c.rest("arquivos_formacao?on_conflict=user_id,etapa", {
+            method: "POST",
+            headers: { "Prefer": "resolution=merge-duplicates,return=minimal" },
+            body: linhas
+        }).then(function () {
+            enviando = false;
+            enviarPendentes();
+        }, function () {
+            /* sem rede ou tabela ainda não criada: tenta no próximo acesso */
+            enviando = false;
+        });
+    }
+
+    async function descrever(pasta) {
+        var itens = [];
+        for await (var par of pasta.entries()) {
+            var h = par[1];
+            var item = { n: String(h.name).slice(0, 200), t: h.kind === "directory" ? "d" : "f" };
+            try {
+                if (h.kind === "directory") {
+                    var q = 0;
+                    for await (var sub of h.keys()) { q++; if (q > 999) break; }
+                    item.q = q;
+                } else {
+                    var f = await h.getFile();
+                    item.s = f.size;
+                    item.m = new Date(f.lastModified).toISOString();
+                }
+            } catch (e) { /* item sem acesso: registra só o nome */ }
+            itens.push(item);
+            if (itens.length >= MAX_ITENS) break;
+        }
+        return itens;
+    }
+
+    /* home: registra a pasta (etapa 0) e as 15 subpastas de uma vez */
+    async function registrarTudo(raiz) {
+        if (!conta()) return;
+        registrar(0, []);
+        for (var n = 1; n <= ETAPAS.length; n++) {
+            try {
+                var pasta = await raiz.getDirectoryHandle(nomePasta(n), { create: true });
+                pendentes[n] = await descrever(pasta);
+            } catch (e) { /* ignora a subpasta com problema */ }
+        }
+        enviarPendentes();
     }
 
     /* ---------- Utilidades de exibição ---------- */
@@ -351,6 +433,8 @@
                     return a.name.localeCompare(b.name, "pt-BR", { numeric: true });
                 });
 
+                descrever(pasta).then(function (r) { registrar(n, r); }, function () {});
+
                 lista.innerHTML = "";
                 if (!itens.length) {
                     lista.appendChild(el("li", "ma-vazio", "Nenhum arquivo nesta pasta ainda."));
@@ -476,6 +560,7 @@
                 return;
             }
 
+            registrarTudo(info.raiz);
             titulos.appendChild(el("p", "ma-caminho", caminho(info.base)));
             titulos.appendChild(el("p", "ma-texto",
                 "Pasta pronta, com uma subpasta para cada uma das " + ETAPAS.length +
@@ -495,6 +580,9 @@
     /* ---------- Início ---------- */
 
     function iniciar() {
+        var c = conta();
+        if (c && typeof c.aoEntrar === "function") c.aoEntrar(enviarPendentes);
+
         var concluir = document.querySelector(".btn-concluir[data-etapa]");
         var nav = document.querySelector(".etapa-nav");
         var n = concluir ? parseInt(concluir.getAttribute("data-etapa"), 10) : 0;

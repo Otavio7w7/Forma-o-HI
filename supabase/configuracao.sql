@@ -71,3 +71,45 @@ grant execute on function public.eh_admin() to authenticated;
 -- insert into public.admins (user_id)
 -- select id from auth.users where email = 'seu.email@exemplo.com';
 -- =========================================================
+
+
+-- =========================================================
+-- MEUS ARQUIVOS — REGISTRO DA PASTA LOCAL (Assets/meus-arquivos.js)
+-- Guarda SÓ a lista (nome, tipo, tamanho, data) do que está em
+-- Documentos\Formação HI de cada colaborador. O conteúdo dos
+-- arquivos nunca sai do PC. Pode rodar este bloco sozinho.
+--
+-- etapa = 0  → registro da própria pasta (criado_em = quando foi
+--              registrada pela primeira vez)
+-- etapa 1-15 → arquivos da subpasta daquela etapa
+-- arquivos   → [{ "n": nome, "t": "f"|"d", "s": bytes, "m": data, "q": itens da pasta }]
+-- =========================================================
+create table if not exists public.arquivos_formacao (
+    user_id       uuid not null references auth.users (id) on delete cascade,
+    etapa         integer not null check (etapa between 0 and 15),
+    arquivos      jsonb not null default '[]'::jsonb,
+    criado_em     timestamptz not null default now(),
+    atualizado_em timestamptz not null default now(),
+    primary key (user_id, etapa)
+);
+
+alter table public.arquivos_formacao enable row level security;
+
+drop policy if exists "arquivos: ler o proprio ou admin" on public.arquivos_formacao;
+create policy "arquivos: ler o proprio ou admin"
+    on public.arquivos_formacao for select to authenticated
+    using (user_id = auth.uid() or public.eh_admin());
+
+drop policy if exists "arquivos: criar o proprio" on public.arquivos_formacao;
+create policy "arquivos: criar o proprio"
+    on public.arquivos_formacao for insert to authenticated
+    with check (user_id = auth.uid());
+
+drop policy if exists "arquivos: alterar o proprio" on public.arquivos_formacao;
+create policy "arquivos: alterar o proprio"
+    on public.arquivos_formacao for update to authenticated
+    using (user_id = auth.uid())
+    with check (user_id = auth.uid());
+
+revoke all on public.arquivos_formacao from anon;
+grant select, insert, update on public.arquivos_formacao to authenticated;

@@ -292,6 +292,53 @@
                 color: var(--esc-azul-texto);
             }
         }
+
+        /* ---------- Pasta de arquivos (meus-arquivos.js) ---------- */
+        .adm-pasta-botao {
+            margin-top: 6px;
+            padding: 4px 10px;
+            border: 1px solid #c9d3df;
+            border-radius: 6px;
+            background: #fff;
+            color: var(--azul-hi);
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .adm-pasta-botao:hover {
+            background: #eef3f9;
+        }
+        .adm-detalhe td {
+            background: #f7f9fc;
+        }
+        .adm-detalhe-etapa {
+            margin: 0 0 12px;
+        }
+        .adm-detalhe-etapa h4 {
+            margin: 0 0 4px;
+            color: var(--azul-hi);
+            font-size: 0.92rem;
+        }
+        .adm-detalhe-etapa ul {
+            margin: 0;
+            padding-left: 18px;
+            font-size: 0.85rem;
+        }
+        .adm-detalhe-etapa li {
+            word-break: break-word;
+        }
+        html[data-theme="dark"] .adm-pasta-botao {
+            border-color: var(--esc-borda);
+            background: var(--esc-superficie-2);
+            color: var(--esc-azul-texto);
+        }
+        html[data-theme="dark"] .adm-detalhe td {
+            background: var(--esc-fundo-2);
+        }
+        html[data-theme="dark"] .adm-detalhe-etapa h4 {
+            color: var(--esc-azul-texto);
+        }
     </style>
     <link rel="stylesheet" href="responsive.css">
     <script src="tema.js"></script>
@@ -343,6 +390,7 @@
                                 <th>Progresso</th>
                                 <th>Última etapa aberta</th>
                                 <th>Último acesso</th>
+                                <th>Pasta de arquivos</th>
                             </tr>
                         </thead>
                         <tbody id="admLinhas"></tbody>
@@ -382,6 +430,9 @@
         var busca = document.getElementById("admBusca");
         var ordem = document.getElementById("admOrdem");
         var dados = [];
+        var arquivos = {};
+        var arquivosErro = false;
+        var abertos = {};
 
         function aviso(txt, erro) {
             status.textContent = txt;
@@ -452,7 +503,7 @@
             if (!lista.length) {
                 var tr0 = document.createElement("tr");
                 var td0 = document.createElement("td");
-                td0.colSpan = 5;
+                td0.colSpan = 6;
                 td0.className = "adm-vazio";
                 td0.textContent = dados.length ? "Ninguém encontrado com essa busca." : "Nenhum colaborador entrou no portal ainda.";
                 tr0.appendChild(td0);
@@ -493,7 +544,94 @@
                 texto(c5, "span", "", data(p.ultimo_acesso));
                 texto(c5, "span", "adm-sub", haQuanto(p.ultimo_acesso));
 
+                var c6 = celula(tr, "Pasta de arquivos");
+                var pasta = arquivos[p.user_id];
                 corpo.appendChild(tr);
+
+                if (arquivosErro) {
+                    texto(c6, "span", "adm-sub", "Indisponível");
+                    return;
+                }
+                if (!pasta) {
+                    texto(c6, "span", "", "Não criada");
+                    texto(c6, "span", "adm-sub", "ou ainda não registrada");
+                    return;
+                }
+                texto(c6, "span", "", "Criada em " + data(pasta.criada).split(" ")[0]);
+                texto(c6, "span", "adm-sub", pasta.total + (pasta.total === 1 ? " item" : " itens") +
+                    " em " + pasta.etapasComItens + (pasta.etapasComItens === 1 ? " etapa" : " etapas"));
+                texto(c6, "span", "adm-sub", "Atualizado " + haQuanto(pasta.atualizada) + " (" + data(pasta.atualizada) + ")");
+
+                if (!pasta.total) return;
+                var bt = document.createElement("button");
+                bt.type = "button";
+                bt.className = "adm-pasta-botao";
+                c6.appendChild(bt);
+
+                var det = document.createElement("tr");
+                det.className = "adm-detalhe";
+                var tdd = document.createElement("td");
+                tdd.colSpan = 6;
+                det.appendChild(tdd);
+                desenharDetalhe(tdd, pasta);
+
+                function alternar(abrir) {
+                    abertos[p.user_id] = abrir;
+                    det.hidden = !abrir;
+                    bt.textContent = abrir ? "Ocultar arquivos" : "Ver arquivos";
+                    bt.setAttribute("aria-expanded", abrir ? "true" : "false");
+                }
+                bt.addEventListener("click", function () { alternar(det.hidden); });
+                alternar(!!abertos[p.user_id]);
+                corpo.appendChild(det);
+            });
+        }
+
+        function tamanho(b) {
+            if (b == null) return "";
+            if (b < 1024) return b + " B";
+            if (b < 1048576) return (b / 1024).toFixed(1).replace(".", ",") + " KB";
+            return (b / 1048576).toFixed(1).replace(".", ",") + " MB";
+        }
+
+        function desenharDetalhe(td, pasta) {
+            for (var n = 1; n <= TOTAL; n++) {
+                var reg = pasta.etapas[n];
+                if (!reg || !reg.itens.length) continue;
+                var bloco = document.createElement("div");
+                bloco.className = "adm-detalhe-etapa";
+                texto(bloco, "h4", "", nomeEtapa(n) + " — " + reg.itens.length +
+                    (reg.itens.length === 1 ? " item" : " itens"));
+                texto(bloco, "span", "adm-sub", "Lista atualizada em " + data(reg.atualizado));
+                var ul = document.createElement("ul");
+                reg.itens.forEach(function (it) {
+                    var info = it.t === "d"
+                        ? "pasta" + (it.q != null ? " (" + it.q + (it.q === 1 ? " item)" : " itens)") : "")
+                        : [tamanho(it.s), it.m ? data(it.m) : ""].filter(Boolean).join(" · ");
+                    texto(ul, "li", "", (it.t === "d" ? "📁 " : "📄 ") + it.n + (info ? " — " + info : ""));
+                });
+                bloco.appendChild(ul);
+                td.appendChild(bloco);
+            }
+        }
+
+        function montarArquivos(linhas) {
+            arquivos = {};
+            (linhas || []).forEach(function (l) {
+                var p = arquivos[l.user_id];
+                if (!p) {
+                    p = arquivos[l.user_id] = { criada: null, atualizada: null, etapas: {}, total: 0, etapasComItens: 0 };
+                }
+                if (l.etapa === 0) {
+                    p.criada = l.criado_em;
+                } else {
+                    var itens = Array.isArray(l.arquivos) ? l.arquivos : [];
+                    p.etapas[l.etapa] = { itens: itens, atualizado: l.atualizado_em };
+                    p.total += itens.length;
+                    if (itens.length) p.etapasComItens++;
+                }
+                if (!p.atualizada || l.atualizado_em > p.atualizada) p.atualizada = l.atualizado_em;
+                if (!p.criada || l.criado_em < p.criada) p.criada = l.criado_em;
             });
         }
 
@@ -514,7 +652,13 @@
 
         function carregar() {
             aviso("Carregando…");
+            var pedidoArquivos = conta.rest("arquivos_formacao?select=user_id,etapa,arquivos,criado_em,atualizado_em")
+                .then(function (l) { arquivosErro = false; montarArquivos(l); },
+                      function () { arquivosErro = true; arquivos = {}; });
             conta.rest("progresso?select=user_id,nome,email,etapas,ultima_etapa,ultimo_acesso&order=nome.asc")
+                .then(function (linhas) {
+                    return pedidoArquivos.then(function () { return linhas; });
+                })
                 .then(function (linhas) {
                     dados = (linhas || []).map(function (p) {
                         p.nome = p.nome || p.email || "(sem nome)";
@@ -532,13 +676,15 @@
         }
 
         function csv() {
-            var linhas = [["Nome", "E-mail", "Etapas concluídas", "Etapa atual", "Última etapa aberta", "Último acesso", "Etapas"]];
+            var linhas = [["Nome", "E-mail", "Etapas concluídas", "Etapa atual", "Última etapa aberta", "Último acesso", "Etapas", "Pasta criada em", "Itens na pasta"]];
             dados.forEach(function (p) {
                 var atual = etapaAtual(p.etapas);
                 linhas.push([
                     p.nome, p.email || "", p.etapas.length + "/" + TOTAL,
                     atual ? nomeEtapa(atual) : "Concluiu", nomeEtapa(p.ultima_etapa),
-                    data(p.ultimo_acesso), p.etapas.join(" ")
+                    data(p.ultimo_acesso), p.etapas.join(" "),
+                    arquivos[p.user_id] ? data(arquivos[p.user_id].criada) : "",
+                    arquivos[p.user_id] ? arquivos[p.user_id].total : ""
                 ]);
             });
             var conteudo = "﻿" + linhas.map(function (l) {

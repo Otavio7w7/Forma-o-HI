@@ -193,6 +193,18 @@ flowchart LR
   **"Permitir acesso"** de novo (um clique).
 - Se a pasta for apagada ou movida, o quadro volta para "Criar minha pasta".
 - Os nomes das subpastas ficam na lista `ETAPAS` no topo do script.
+- **Painel ADM:** com o login ligado, o script registra no Supabase **só a
+  lista** da pasta (nome, tipo, tamanho, data; nunca o conteúdo) na tabela
+  `arquivos_formacao`. O `admin.html` mostra a coluna **Pasta de arquivos**
+  (data de criação, total de itens, última atualização) e o botão
+  **Ver arquivos** com a lista por etapa. O CSV ganha "Pasta criada em" e
+  "Itens na pasta".
+  - A lista é atualizada quando o colaborador abre a **home** (todas as
+    etapas) ou a **página da etapa** (só aquela). Arquivo salvo pelo
+    HIstudio etc. só aparece no painel depois da próxima visita dele ao site.
+  - "Criada em" = primeira vez que a pasta foi registrada no banco.
+  - Requer o bloco **MEUS ARQUIVOS** do `supabase/configuracao.sql`
+    (pode ser rodado sozinho). Sem ele, o painel mostra "Indisponível".
 
 </details>
 
@@ -256,7 +268,9 @@ vazio, o site se comporta como no progresso local.
 **Passo a passo da configuração:**
 
 1. Crie o projeto no [Supabase](https://supabase.com).
-2. Rode `supabase/configuracao.sql` no SQL Editor.
+2. Rode `supabase/configuracao.sql` no SQL Editor (inclui a tabela
+   `arquivos_formacao` do "Meus arquivos"; quem já tinha rodado antes pode
+   rodar só o bloco **MEUS ARQUIVOS** do final).
 3. Em **Authentication → Sign In / Providers → Email**, desligue
    **"Confirm email"**.
 4. Em **Authentication → URL Configuration**, adicione a URL do site nas
