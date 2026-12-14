@@ -291,11 +291,14 @@ Todas seguem (com pequenas variações visuais) o mesmo esqueleto:
 <head>     <!-- <style> próprio, paleta quase idêntica à da home -->
 <header>   <!-- título "HI Tecnologia" -->
 <section class="hero">     <!-- título da etapa, texto e imagem Files/... -->
-<section class="section">  <!-- blocos .step com botões .btn / .btn-secondary -->
+<section class="section">  <!-- "Módulo N - …" (partes da etapa) + blocos .step com botões a.btn-tipo -->
 <button class="btn-concluir" data-etapa="N">  <!-- marcar como concluída -->
 <nav class="etapa-nav">    <!-- Voltar + anterior / próxima -->
 <footer>   <!-- copyright -->
 ```
+
+> 📌 **Etapa** = uma das 15 fases do programa (selo "Etapa X de 15").
+> **Módulo** = cada parte dentro de uma etapa (ex.: Telemetria tem Módulos 1 a 4).
 
 `etapa_final.html` e `projetos.html` seguem a mesma lógica, com layout
 mais elaborado (várias seções, "voltar ao topo" próprio etc.).
