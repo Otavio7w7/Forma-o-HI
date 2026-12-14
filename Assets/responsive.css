@@ -520,6 +520,91 @@ body.pagina-interna .hero-image img {
     }
 }
 
+/* =========================================================
+   BOTÕES DE CONTEÚDO POR TIPO (etapas 1 a 15)
+   Mesma largura e altura para todos; ícone + tipo + subtítulo.
+   Tipos: --video, --material, --doc, --prova, --download, --curso
+========================================================= */
+a.btn-tipo {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    width: 340px;
+    max-width: 100%;
+    min-height: 56px;
+    margin: 4px 0;
+    padding: 8px 16px 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background-color: var(--azul-hi, #004A8F);
+    color: #fff;
+    font-family: inherit;
+    text-align: left;
+    text-decoration: none;
+    box-sizing: border-box;
+    vertical-align: middle;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+a.btn-tipo:hover {
+    background-color: #00366b;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+a.btn-tipo:focus-visible {
+    outline: 3px solid var(--laranja-marca, #F26522);
+    outline-offset: 2px;
+}
+
+.btn-tipo__icone {
+    flex: 0 0 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+}
+
+.btn-tipo__texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.btn-tipo__nome {
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.btn-tipo__sub {
+    margin-top: 2px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    opacity: 0.85;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Cor do ícone por tipo */
+.btn-tipo--video .btn-tipo__icone    { background: #E53935; }
+.btn-tipo--material .btn-tipo__icone { background: #F26522; }
+.btn-tipo--doc .btn-tipo__icone      { background: #0E8C7F; }
+.btn-tipo--prova .btn-tipo__icone    { background: #2E7D32; }
+.btn-tipo--download .btn-tipo__icone { background: #5C6BC0; }
+.btn-tipo--curso .btn-tipo__icone    { background: #8E24AA; }
+
+@media (max-width: 600px) {
+    a.btn-tipo {
+        display: flex;
+        width: 100%;
+    }
+}
+
 .etapa-badge {
     display: inline-flex;
     align-items: center;

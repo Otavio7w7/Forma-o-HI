@@ -375,6 +375,36 @@ depois dos estilos locais (responsividade, modo escuro e `.etapa-nav`).
 > Para mudar cores/fontes de forma consistente, ainda é preciso editar o
 > `<style>` de **cada** arquivo HTML.
 
+#### 🔘 Botões de conteúdo das etapas
+
+Todos os links de conteúdo das etapas 1 a 15 usam o mesmo componente
+(`a.btn-tipo` em `Assets/responsive.css`): **340 × 56 px** no desktop e
+largura total no celular, com ícone, tipo e um subtítulo opcional.
+
+| Classe | Tipo exibido | Quando usar |
+|---|---|---|
+| `btn-tipo--video` | Vídeo | YouTube ou vídeo no OneDrive (`1drv.ms/v/`) |
+| `btn-tipo--material` | Material | Pastas, arquivos e atividades |
+| `btn-tipo--doc` | Documentação | Manuais, PDFs, `doc.hitecnologia.com.br` |
+| `btn-tipo--prova` | Prova | Avaliações |
+| `btn-tipo--download` | Download | Instaladores e softwares |
+| `btn-tipo--curso` | Curso externo | SENAI, Unitrack etc. |
+
+Modelo para um botão novo:
+
+```html
+<a href="URL" target="_blank" rel="noopener" class="btn-tipo btn-tipo--video">
+  <span class="btn-tipo__icone" aria-hidden="true"><!-- copie o <svg> de um botão do mesmo tipo --></span>
+  <span class="btn-tipo__texto">
+    <span class="btn-tipo__nome">Vídeo</span>
+    <span class="btn-tipo__sub">Parte 1</span> <!-- opcional -->
+  </span>
+</a>
+```
+
+> O subtítulo fica em uma linha só e é cortado com "…" se for longo:
+> mantenha-o curto (até ~35 caracteres).
+
 ---
 
 ## ⚠️ Pontos de atenção
