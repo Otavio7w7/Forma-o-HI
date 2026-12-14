@@ -463,6 +463,26 @@ Modelo para um botão novo:
 
 ---
 
+### 🔄 Publicação e cache (versão nos links)
+
+O site é publicado pela Action **Publicar site**
+(`.github/workflows/publicar-site.yml`) a cada push na `main`.
+
+- Todo link interno leva `?v=__VERSAO__` (CSS, JS, imagens e páginas, ex.:
+  `href="Assets/mqtt.html?v=__VERSAO__"`).
+- Na publicação, a Action troca `__VERSAO__` por data/hora + commit
+  (ex.: `202612141500-abc1234`). Como o endereço muda, o navegador baixa
+  tudo de novo: **um F5 na home já atualiza o site inteiro**.
+- O `conta.js` repassa a mesma versão aos links que ele cria (cartão da
+  conta e Painel ADM).
+- **Ao criar um link ou arquivo novo**, coloque `?v=__VERSAO__` no final do
+  `href`/`src`. Sem isso ele funciona, só não é atualizado na hora.
+- Requer **Settings → Pages → Source: GitHub Actions**. Se voltar para
+  "Deploy from a branch", o site continua funcionando, apenas sem a troca
+  de versão.
+
+---
+
 ## ⚠️ Pontos de atenção
 
 | | Problema | Impacto |

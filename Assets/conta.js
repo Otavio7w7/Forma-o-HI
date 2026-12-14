@@ -21,6 +21,17 @@
         return;
     }
 
+    /* versão do site (conta.js?v=...), repassada aos links que o script cria */
+    var VERSAO = (function () {
+        var s = document.currentScript;
+        var m = s && /[?&]v=([^&#]+)/.exec(s.src);
+        return m ? m[1] : "";
+    })();
+
+    function comVersao(url) {
+        return VERSAO ? url + (url.indexOf("?") === -1 ? "?" : "&") + "v=" + VERSAO : url;
+    }
+
     var CH_SESSAO = "formacaoHI.sessao";
     var CH_DONO = "formacaoHI.dono";
     var CH_PENDENTE = "formacaoHI.pendente";
@@ -590,7 +601,7 @@
 
     function linkEtapa(n) {
         var a = document.createElement("a");
-        a.href = PASTA + ETAPAS[n][1];
+        a.href = comVersao(PASTA + ETAPAS[n][1]);
         a.textContent = nomeEtapa(n);
         return a;
     }
@@ -676,7 +687,7 @@
         acoes.className = "conta-cartao-acoes";
         if (info.admin && !paginaAdmin) {
             var adm = document.createElement("a");
-            adm.href = PASTA + "admin.html";
+            adm.href = comVersao(PASTA + "admin.html");
             adm.className = "conta-cartao-adm";
             adm.textContent = "Painel ADM";
             acoes.appendChild(adm);
