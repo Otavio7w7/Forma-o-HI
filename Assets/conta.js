@@ -171,7 +171,8 @@
 
     function traduzirErro(erro) {
         var m = String((erro && erro.message) || "");
-        if (/invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
+        if (/invalid login credentials/i.test(m)) return "Usuário/e-mail ou senha incorretos.";
+        if (/database error saving new user|usuario_em_uso/i.test(m)) return "Este usuário já está em uso. Escolha outro.";
         if (/already registered|already been registered|user_already_exists/i.test(m + (erro.codigo || ""))) {
             return "Este e-mail já tem conta. Use a aba Entrar.";
         }
@@ -307,8 +308,11 @@
                     '<label class="conta-campo conta-campo-nome" hidden>Nome completo' +
                         '<input type="text" name="nome" autocomplete="name" maxlength="80">' +
                     '</label>' +
-                    '<label class="conta-campo conta-campo-email">E-mail' +
-                        '<input type="email" name="email" autocomplete="email" required>' +
+                    '<label class="conta-campo conta-campo-usuario"><span class="conta-rotulo-usuario">Usuário ou e-mail</span>' +
+                        '<input type="text" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80">' +
+                    '</label>' +
+                    '<label class="conta-campo conta-campo-email" hidden>E-mail' +
+                        '<input type="email" name="email" autocomplete="email">' +
                     '</label>' +
                     '<label class="conta-campo conta-campo-senha"><span class="conta-rotulo-senha">Senha</span>' +
                         '<input type="password" name="senha" autocomplete="current-password" minlength="6" required>' +
@@ -333,6 +337,9 @@
         var explica = gate.querySelector(".conta-explica");
         var campoNome = gate.querySelector(".conta-campo-nome");
         var campoEmail = gate.querySelector(".conta-campo-email");
+        var campoUsuario = gate.querySelector(".conta-campo-usuario");
+        var rotuloUsuario = gate.querySelector(".conta-rotulo-usuario");
+        var inputUsuario = form.elements.usuario;
         var campoSenha = gate.querySelector(".conta-campo-senha");
         var campoConfirma = gate.querySelector(".conta-campo-confirma");
         var rotuloSenha = gate.querySelector(".conta-rotulo-senha");
@@ -371,7 +378,10 @@
             explica.textContent = EXPLICA[m] || "";
             explica.hidden = !EXPLICA[m];
             campoNome.hidden = m !== "criar";
-            campoEmail.hidden = m === "nova";
+            campoUsuario.hidden = m !== "entrar" && m !== "criar";
+            rotuloUsuario.textContent = m === "criar" ? "Usuário (letras, números, ponto, hífen ou _)" : "Usuário ou e-mail";
+            inputUsuario.setAttribute("autocomplete", m === "criar" ? "off" : "username");
+            campoEmail.hidden = m !== "criar" && m !== "recuperar";
             campoSenha.hidden = m === "recuperar";
             campoConfirma.hidden = m !== "nova";
             rotuloSenha.textContent = m === "nova" ? "Nova senha" : "Senha";
@@ -395,17 +405,25 @@
 
         voltar.addEventListener("click", function () {
             definirModo("entrar");
-            inputEmail.focus();
+            inputUsuario.focus();
         });
 
         form.addEventListener("submit", function (ev) {
             ev.preventDefault();
             var nome = inputNome.value.trim();
             var email = inputEmail.value.trim().toLowerCase();
+            var usuario = inputUsuario.value.trim().toLowerCase();
             var senha = inputSenha.value;
+            var EMAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+            var USUARIO_OK = /^[a-z0-9._-]{3,30}$/;
 
             if (modo === "criar" && nome.length < 3) return mensagem("Informe seu nome completo.");
-            if (modo !== "nova" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return mensagem("Informe um e-mail válido.");
+            if (modo === "criar" && !USUARIO_OK.test(usuario)) {
+                return mensagem("Usuário inválido: use de 3 a 30 caracteres, só letras sem acento, números, ponto, hífen ou _.");
+            }
+            if (modo === "entrar" && !usuario) return mensagem("Informe seu usuário ou e-mail.");
+            if (modo === "entrar" && usuario.indexOf("@") !== -1 && !EMAIL_OK.test(usuario)) return mensagem("Informe um e-mail válido.");
+            if ((modo === "criar" || modo === "recuperar") && !EMAIL_OK.test(email)) return mensagem("Informe um e-mail válido.");
             if (modo !== "recuperar" && senha.length < 6) return mensagem("A senha precisa ter pelo menos 6 caracteres.");
             if (modo === "nova" && senha !== inputConfirma.value) return mensagem("As duas senhas não são iguais.");
 
@@ -420,7 +438,7 @@
                     body: { email: email }
                 }).then(function () {
                     definirModo("entrar");
-                    inputEmail.value = email;
+                    inputUsuario.value = email;
                     mensagem("Se existir uma conta com " + email + ", um link para criar uma nova senha foi enviado. " +
                         "Confira a caixa de entrada e o spam.", true);
                 });
@@ -434,8 +452,19 @@
                 });
             } else {
                 pedido = (modo === "criar"
-                    ? chamar("/auth/v1/signup", { method: "POST", body: { email: email, password: senha, data: { nome: nome } } })
-                    : chamar("/auth/v1/token?grant_type=password", { method: "POST", body: { email: email, password: senha } })
+                    ? usuarioLivre(usuario).then(function (livre) {
+                        if (!livre) throw new Error("USUARIO_EM_USO");
+                        return chamar("/auth/v1/signup", {
+                            method: "POST",
+                            body: { email: email, password: senha, data: { nome: nome, usuario: usuario } }
+                        });
+                    })
+                    : emailDoLogin(usuario).then(function (emailLogin) {
+                        return chamar("/auth/v1/token?grant_type=password", {
+                            method: "POST",
+                            body: { email: emailLogin, password: senha }
+                        });
+                    })
                 ).then(function (resp) {
                     if (!resp || !resp.access_token) {
                         throw new Error("Conta criada, mas o acesso ainda não foi liberado (confirmação de e-mail ativa). Fale com o administrador.");
@@ -448,11 +477,50 @@
             }
 
             pedido.catch(function (erro) {
+                if (erro.message === "USUARIO_EM_USO") return mensagem("Este usuário já está em uso. Escolha outro.");
+                if (erro.message === "USUARIO_SEM_CONFIG") {
+                    return mensagem("O login por usuário ainda não está ativo. Entre com o seu e-mail.");
+                }
                 mensagem(/Conta criada/.test(erro.message) ? erro.message : traduzirErro(erro));
             }).then(function () {
                 enviarBtn.disabled = false;
                 enviarBtn.textContent = TEXTO_BOTAO[modo];
             });
+        });
+    }
+
+    /* login por usuário: troca o usuário pelo e-mail da conta
+       (função email_do_usuario no banco). Com "@" já é o e-mail. */
+    function emailDoLogin(identificacao) {
+        if (identificacao.indexOf("@") !== -1) return Promise.resolve(identificacao);
+        return chamar("/rest/v1/rpc/email_do_usuario", {
+            method: "POST",
+            body: { p_usuario: identificacao }
+        }).then(function (email) {
+            if (!email) {
+                var erro = new Error("Invalid login credentials");
+                erro.status = 400;
+                throw erro;
+            }
+            return email;
+        }, function (erro) {
+            if (erro.status === 404) throw new Error("USUARIO_SEM_CONFIG");
+            throw erro;
+        });
+    }
+
+    /* cadastro: confere se o usuário está livre (função usuario_disponivel) */
+    function usuarioLivre(usuario) {
+        return chamar("/rest/v1/rpc/usuario_disponivel", {
+            method: "POST",
+            body: { p_usuario: usuario }
+        }).then(function (livre) {
+            return livre !== false;
+        }, function (erro) {
+            /* bloco SQL ainda não rodado: segue o cadastro (o usuário fica
+               guardado na conta e entra na tabela quando o SQL for rodado) */
+            if (erro.status === 404) return true;
+            throw erro;
         });
     }
 
@@ -471,7 +539,7 @@
         definirModo(modo || "entrar");
         mensagem(txt || "");
         removerUsuario();
-        var campo = gate.querySelector(modo === "nova" ? 'input[name="senha"]' : 'input[name="email"]');
+        var campo = gate.querySelector(modo === "nova" ? 'input[name="senha"]' : 'input[name="usuario"]');
         if (campo) setTimeout(function () { campo.focus(); }, 50);
     }
 

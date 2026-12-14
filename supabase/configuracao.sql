@@ -113,3 +113,100 @@ create policy "arquivos: alterar o proprio"
 
 revoke all on public.arquivos_formacao from anon;
 grant select, insert, update on public.arquivos_formacao to authenticated;
+
+
+-- =========================================================
+-- LOGIN POR USUÁRIO (Assets/conta.js)
+-- Cadastro: nome, usuário, e-mail e senha. Login: usuário OU e-mail
+-- + senha. "Esqueci minha senha" continua pelo e-mail.
+-- O usuário vai no cadastro (user_metadata.usuario) e o gatilho abaixo
+-- grava na tabela usuarios (único, minúsculo). Pode rodar este bloco
+-- sozinho.
+--
+-- Contas criadas ANTES deste bloco não têm usuário: continuam entrando
+-- com o e-mail. Para dar um usuário a uma delas:
+--   insert into public.usuarios (user_id, usuario)
+--   select id, 'nome.usuario' from auth.users where email = 'email@exemplo.com';
+-- =========================================================
+create table if not exists public.usuarios (
+    user_id uuid primary key references auth.users (id) on delete cascade,
+    usuario text not null unique check (usuario ~ '^[a-z0-9._-]{3,30}$')
+);
+
+alter table public.usuarios enable row level security;
+
+drop policy if exists "usuarios: ler o proprio ou admin" on public.usuarios;
+create policy "usuarios: ler o proprio ou admin"
+    on public.usuarios for select to authenticated
+    using (user_id = auth.uid() or public.eh_admin());
+
+revoke all on public.usuarios from anon;
+grant select on public.usuarios to authenticated;
+
+-- grava o usuário escolhido no cadastro (falha o cadastro se já existir)
+create or replace function public.registrar_usuario()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    u text := lower(trim(coalesce(new.raw_user_meta_data ->> 'usuario', '')));
+begin
+    if u <> '' then
+        if u !~ '^[a-z0-9._-]{3,30}$' then
+            raise exception 'usuario_invalido';
+        end if;
+        if exists (select 1 from public.usuarios where usuario = u) then
+            raise exception 'usuario_em_uso';
+        end if;
+        insert into public.usuarios (user_id, usuario) values (new.id, u);
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists ao_criar_conta_registrar_usuario on auth.users;
+create trigger ao_criar_conta_registrar_usuario
+    after insert on auth.users
+    for each row execute function public.registrar_usuario();
+
+-- login por usuário: devolve o e-mail da conta (ou null)
+create or replace function public.email_do_usuario(p_usuario text)
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+    select a.email
+    from public.usuarios x
+    join auth.users a on a.id = x.user_id
+    where x.usuario = lower(trim(p_usuario))
+    limit 1;
+$$;
+
+-- cadastro: true se o usuário ainda está livre
+create or replace function public.usuario_disponivel(p_usuario text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+    select not exists (select 1 from public.usuarios where usuario = lower(trim(p_usuario)));
+$$;
+
+-- contas criadas com usuário antes deste bloco existir
+insert into public.usuarios (user_id, usuario)
+select distinct on (lower(trim(raw_user_meta_data ->> 'usuario')))
+       id, lower(trim(raw_user_meta_data ->> 'usuario'))
+from auth.users
+where lower(trim(coalesce(raw_user_meta_data ->> 'usuario', ''))) ~ '^[a-z0-9._-]{3,30}$'
+order by lower(trim(raw_user_meta_data ->> 'usuario')), created_at
+on conflict do nothing;
+
+revoke all on function public.email_do_usuario(text)   from public;
+revoke all on function public.usuario_disponivel(text) from public;
+grant execute on function public.email_do_usuario(text)   to anon, authenticated;
+grant execute on function public.usuario_disponivel(text) to anon, authenticated;

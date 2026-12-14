@@ -251,7 +251,12 @@ vazio, o site se comporta como no progresso local.
 
 **Com o login ligado:**
 
-- as páginas pedem login (e-mail + senha; aba "Criar conta" com nome);
+- as páginas pedem login: **usuário ou e-mail + senha**. A aba "Criar
+  conta" pede nome, **usuário**, e-mail e senha. O usuário é único (3 a 30
+  caracteres: letras sem acento, números, `.`, `-`, `_`) e fica na tabela
+  `usuarios`; no login o site troca o usuário pelo e-mail da conta
+  (função `email_do_usuario`). Contas antigas, sem usuário, entram com o
+  e-mail;
 - **"Esqueci minha senha"** envia o e-mail de redefinição do Supabase
   (`/auth/v1/recover`, com link de volta para a home). Ao abrir o link, o
   site pede a nova senha e já entra na conta;
@@ -270,7 +275,7 @@ vazio, o site se comporta como no progresso local.
 1. Crie o projeto no [Supabase](https://supabase.com).
 2. Rode `supabase/configuracao.sql` no SQL Editor (inclui a tabela
    `arquivos_formacao` do "Meus arquivos"; quem já tinha rodado antes pode
-   rodar só o bloco **MEUS ARQUIVOS** do final).
+   rodar só os blocos **MEUS ARQUIVOS** e **LOGIN POR USUÁRIO** do final).
 3. Em **Authentication → Sign In / Providers → Email**, desligue
    **"Confirm email"**.
 4. Em **Authentication → URL Configuration**, adicione a URL do site nas
