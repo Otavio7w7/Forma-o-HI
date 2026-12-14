@@ -145,6 +145,12 @@
         .adm-nome {
             font-weight: 700;
         }
+        .adm-usuario {
+            display: block;
+            color: var(--laranja-marca, #F26522);
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
         .adm-email,
         .adm-sub {
             display: block;
@@ -373,7 +379,7 @@
                 </div>
 
                 <div class="adm-ferramentas">
-                    <input type="search" id="admBusca" placeholder="Buscar por nome ou e-mail" aria-label="Buscar colaborador">
+                    <input type="search" id="admBusca" placeholder="Buscar por nome, usuário ou e-mail" aria-label="Buscar colaborador">
                     <select id="admOrdem" aria-label="Ordenar">
                         <option value="nome">Ordenar: nome</option>
                         <option value="progresso">Ordenar: mais avançados</option>
@@ -433,6 +439,7 @@
         var ordem = document.getElementById("admOrdem");
         var dados = [];
         var arquivos = {};
+        var usuarios = {};
         var arquivosErro = false;
         var abertos = {};
 
@@ -492,7 +499,7 @@
         function desenhar() {
             var termo = busca.value.trim().toLowerCase();
             var lista = dados.filter(function (p) {
-                return !termo || (p.nome + " " + (p.email || "")).toLowerCase().indexOf(termo) !== -1;
+                return !termo || (p.nome + " " + (p.email || "") + " " + (usuarios[p.user_id] || "")).toLowerCase().indexOf(termo) !== -1;
             });
 
             lista.sort(function (a, b) {
@@ -518,6 +525,7 @@
 
                 var c1 = celula(tr, "Colaborador");
                 texto(c1, "span", "adm-nome", p.nome);
+                if (usuarios[p.user_id]) texto(c1, "span", "adm-usuario", "@" + usuarios[p.user_id]);
                 texto(c1, "span", "adm-email", p.email || "");
 
                 var atual = etapaAtual(p.etapas);
@@ -657,9 +665,14 @@
             var pedidoArquivos = conta.rest("arquivos_formacao?select=user_id,etapa,arquivos,criado_em,atualizado_em")
                 .then(function (l) { arquivosErro = false; montarArquivos(l); },
                       function () { arquivosErro = true; arquivos = {}; });
+            var pedidoUsuarios = conta.rest("usuarios?select=user_id,usuario")
+                .then(function (l) {
+                    usuarios = {};
+                    (l || []).forEach(function (u) { usuarios[u.user_id] = u.usuario; });
+                }, function () { usuarios = {}; });
             conta.rest("progresso?select=user_id,nome,email,etapas,ultima_etapa,ultimo_acesso&order=nome.asc")
                 .then(function (linhas) {
-                    return pedidoArquivos.then(function () { return linhas; });
+                    return Promise.all([pedidoArquivos, pedidoUsuarios]).then(function () { return linhas; });
                 })
                 .then(function (linhas) {
                     dados = (linhas || []).map(function (p) {
@@ -678,11 +691,11 @@
         }
 
         function csv() {
-            var linhas = [["Nome", "E-mail", "Etapas concluídas", "Etapa atual", "Última etapa aberta", "Último acesso", "Etapas", "Pasta criada em", "Itens na pasta"]];
+            var linhas = [["Nome", "Usuário", "E-mail", "Etapas concluídas", "Etapa atual", "Última etapa aberta", "Último acesso", "Etapas", "Pasta criada em", "Itens na pasta"]];
             dados.forEach(function (p) {
                 var atual = etapaAtual(p.etapas);
                 linhas.push([
-                    p.nome, p.email || "", p.etapas.length + "/" + TOTAL,
+                    p.nome, usuarios[p.user_id] || "", p.email || "", p.etapas.length + "/" + TOTAL,
                     atual ? nomeEtapa(atual) : "Concluiu", nomeEtapa(p.ultima_etapa),
                     data(p.ultimo_acesso), p.etapas.join(" "),
                     arquivos[p.user_id] ? data(arquivos[p.user_id].criada) : "",

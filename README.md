@@ -267,9 +267,10 @@ vazio, o site se comporta como no progresso local.
 - o progresso vai para a tabela `progresso` (etapas concluídas, última
   etapa aberta e último acesso). O que já estava no `localStorage` antes
   do primeiro login é **somado** à conta;
-- `Assets/admin.html` lista todos os colaboradores (etapa atual, progresso,
-  última etapa aberta, último acesso, exportar CSV) para contas cadastradas
-  na tabela `admins`.
+- `Assets/admin.html` lista todos os colaboradores (nome, **@usuário**,
+  e-mail, etapa atual, progresso, última etapa aberta, último acesso, pasta
+  de arquivos, exportar CSV) para contas cadastradas na tabela `admins`. A
+  busca aceita nome, usuário ou e-mail.
 
 > 🛡️ A proteção dos dados é feita pelo **RLS do banco**
 > (`supabase/configuracao.sql`), não por esconder a página.
