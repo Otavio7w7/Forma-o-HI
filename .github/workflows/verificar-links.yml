@@ -1,0 +1,47 @@
+# =========================================================
+# VERIFICAR LINKS
+# Toda segunda-feira (e quando rodado à mão em Actions):
+# testa os links externos das etapas. Se houver link quebrado,
+# abre/atualiza a issue "Links quebrados no site"; quando tudo
+# volta ao normal, fecha a issue.
+# =========================================================
+name: Verificar links
+
+on:
+  schedule:
+    - cron: "17 13 * * 1"   # segunda, 10:17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Testar links
+        id: links
+        run: python3 .github/scripts/verificar_links.py . relatorio-links.md
+
+      - name: Abrir, atualizar ou fechar a issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUEBRADOS: ${{ steps.links.outputs.QUEBRADOS }}
+        run: |
+          TITULO="Links quebrados no site"
+          ROTULO="links-quebrados"
+          gh label create "$ROTULO" --color B60205 --description "Aberto pelo verificador de links" 2>/dev/null || true
+          ISSUE=$(gh issue list --state open --label "$ROTULO" --json number --jq '.[0].number')
+          if [ "${QUEBRADOS:-0}" -gt 0 ]; then
+            if [ -n "$ISSUE" ]; then
+              gh issue edit "$ISSUE" --body-file relatorio-links.md
+              gh issue comment "$ISSUE" --body "Nova verificação: $QUEBRADOS link(s) quebrado(s). Relatório atualizado na descrição."
+            else
+              gh issue create --title "$TITULO" --label "$ROTULO" --body-file relatorio-links.md
+            fi
+          elif [ -n "$ISSUE" ]; then
+            gh issue close "$ISSUE" --comment "Todos os links voltaram a responder. Fechada automaticamente."
+          fi

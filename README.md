@@ -483,6 +483,26 @@ O site é publicado pela Action **Publicar site**
 
 ---
 
+### 🔗 Verificador de links quebrados
+
+A Action **Verificar links** (`.github/workflows/verificar-links.yml` +
+`.github/scripts/verificar_links.py`) roda **toda segunda às 10:17
+(Brasília)** e pode ser rodada à mão em **Actions → Verificar links → Run
+workflow**.
+
+| Situação | Quando | O que acontece |
+|---|---|---|
+| ❌ Quebrado | 404/410, vídeo do YouTube removido ou privado, domínio inexistente | Abre/atualiza a issue **"Links quebrados no site"** (rótulo `links-quebrados`) com arquivo, passo, botão e link |
+| ⚠️ Verificar | 401/403/429, erro 5xx, sem resposta | Só entra no relatório (o site pode bloquear robôs); confira no navegador |
+| ✅ OK | Respondeu normalmente | — |
+
+- Quando não há mais links quebrados, a issue é **fechada sozinha**.
+- O relatório completo fica no resumo de cada execução em **Actions**.
+- Limitação: um link do OneDrive que perdeu o compartilhamento pode
+  responder normalmente (página de erro com HTTP 200) e passar como OK.
+
+---
+
 ## ⚠️ Pontos de atenção
 
 | | Problema | Impacto |
