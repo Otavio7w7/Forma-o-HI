@@ -738,6 +738,44 @@ body.pagina-interna footer {
     color: var(--azul-hi, #004A8F);
 }
 
+/* Botão "Continuar de onde parei" (Assets/progresso.js) */
+.progresso-continuar {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: var(--azul-hi, #004A8F);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.progresso-continuar:hover {
+    background: #00366b;
+}
+
+.progresso-continuar:focus-visible {
+    outline: 3px solid var(--laranja-marca, #F26522);
+    outline-offset: 2px;
+}
+
+.progresso-continuar[hidden] {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .progresso-continuar {
+        width: 100%;
+        justify-content: center;
+        margin-left: 0;
+        text-align: center;
+    }
+}
+
 .progresso-zerar {
     padding: 4px 0;
     border: 0;

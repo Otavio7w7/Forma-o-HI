@@ -262,6 +262,10 @@
 
                 gravarLocal(CH_DONO, uid);
                 if (progresso) progresso.definir(lista);
+                /* home: "Continuar de onde parei" usa a última etapa da conta (vale entre PCs) */
+                if (progresso && progresso.definirUltima && !etapaDaPagina && linha && linha.ultima_etapa) {
+                    progresso.definirUltima(linha.ultima_etapa);
+                }
                 if (etapaDaPagina) info.ultima_etapa = etapaDaPagina;
                 desenharCartao();
 

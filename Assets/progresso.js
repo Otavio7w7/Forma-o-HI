@@ -4,6 +4,8 @@
    foram marcadas como concluídas.
    - Páginas de etapa: botão .btn-concluir[data-etapa="N"]
    - Home: barra #progressoFormacao e selo nos cards #etapaN
+   - Home: botão "Continuar de onde parei" (última etapa aberta;
+     se ela já foi concluída, a próxima pendente)
    - window.FormacaoHIProgresso: usado pelo Assets/conta.js
      para sincronizar com a conta do colaborador
 ========================================================= */
@@ -11,6 +13,7 @@
 (function () {
 
     var CHAVE = "formacaoHI.etapasConcluidas";
+    var CHAVE_ULTIMA = "formacaoHI.ultimaEtapa";
     var TOTAL = 15;
     var ouvintes = [];
     var botoes = [];
@@ -33,6 +36,21 @@
         } catch (e) {
             /* navegador sem armazenamento: progresso só nesta visita */
         }
+    }
+
+    function lerUltima() {
+        try {
+            var n = Number(localStorage.getItem(CHAVE_ULTIMA));
+            return n >= 1 && n <= TOTAL ? n : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function gravarUltima(n) {
+        try {
+            localStorage.setItem(CHAVE_ULTIMA, String(n));
+        } catch (e) { /* sem armazenamento */ }
     }
 
     function concluida(n) {
@@ -83,6 +101,15 @@
         },
         aoAlterar: function (fn) {
             ouvintes.push(fn);
+        },
+        /* última etapa aberta (conta.js usa a da conta, que vale entre PCs) */
+        lerUltima: lerUltima,
+        definirUltima: function (n) {
+            n = Number(n);
+            if (n >= 1 && n <= TOTAL) {
+                gravarUltima(n);
+                atualizarTela();
+            }
         }
     };
 
@@ -113,6 +140,7 @@
                 alternar(n);
                 atualizarBotao(botao, n);
             });
+            gravarUltima(n);
         }
     );
 
@@ -132,6 +160,46 @@
     var trilha = painel.querySelector(".progresso-trilha");
     var zerar = document.getElementById("progressoZerar");
 
+    /* botão "Continuar de onde parei" (criado aqui, sem mexer no HTML) */
+    var continuar = document.createElement("a");
+    continuar.className = "progresso-continuar";
+    continuar.hidden = true;
+    var topo = painel.querySelector(".progresso-topo");
+    topo.insertBefore(continuar, zerar);
+
+    function cardEtapa(n) {
+        var check = document.getElementById("etapa" + n);
+        var card = check && check.closest(".card");
+        if (!card) return null;
+        var link = card.querySelector('a[href^="Assets/"]');
+        var titulo = card.querySelector(".card-header h3");
+        return link ? {
+            href: link.getAttribute("href"),
+            nome: titulo ? titulo.textContent.replace(/\s+/g, " ").trim() : "Etapa " + n
+        } : null;
+    }
+
+    /* destino: última aberta; se já concluída, a próxima pendente depois dela */
+    function destinoContinuar(lista) {
+        var ultima = lerUltima();
+        if (!ultima) return lista.length ? null : { n: 1, rotulo: "Começar pela" };
+        if (lista.indexOf(ultima) === -1) return { n: ultima, rotulo: "Continuar de onde parei:" };
+        for (var i = 1; i <= TOTAL; i++) {
+            var n = ((ultima - 1 + i) % TOTAL) + 1;
+            if (lista.indexOf(n) === -1) return { n: n, rotulo: "Continuar:" };
+        }
+        return null;
+    }
+
+    function atualizarContinuar(lista) {
+        var d = destinoContinuar(lista);
+        var etapa = d && cardEtapa(d.n);
+        continuar.hidden = !etapa;
+        if (!etapa) return;
+        continuar.href = etapa.href;
+        continuar.textContent = d.rotulo + " " + etapa.nome + " →";
+    }
+
     atualizarHome = function () {
         var lista = ler();
         var qtd = lista.length;
@@ -143,6 +211,7 @@
         barra.style.width = pct + "%";
         trilha.setAttribute("aria-valuenow", String(qtd));
         zerar.hidden = qtd === 0;
+        atualizarContinuar(lista);
 
         for (var n = 1; n <= TOTAL; n++) {
             var check = document.getElementById("etapa" + n);

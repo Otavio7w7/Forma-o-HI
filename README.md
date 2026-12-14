@@ -158,6 +158,10 @@ flowchart LR
 - A marcação fica no `localStorage` (chave `formacaoHI.etapasConcluidas`).
 - A home mostra o painel **"X de 15 etapas concluídas"** com barra, botão
   **"Zerar progresso"** e o selo **✓ Concluída** nos cards.
+- Botão **"Continuar de onde parei"** no painel: leva para a última etapa
+  aberta (`formacaoHI.ultimaEtapa`); se ela já foi concluída, para a próxima
+  pendente; sem histórico, "Começar pela Etapa 1"; com as 15 concluídas,
+  some. Com login, usa a última etapa da conta (vale entre PCs).
 - Sem login, o progresso vale **só para aquele navegador**.
 
 </details>
