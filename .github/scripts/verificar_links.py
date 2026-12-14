@@ -64,7 +64,7 @@ class Coletor(HTMLParser):
         if self._em_h3:
             self.h3 += data
         if self._a is not None:
-            self._a["texto"] += data
+            self._a["texto"] += " " + data
 
 
 def coletar(pasta):
