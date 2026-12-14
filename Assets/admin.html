@@ -153,7 +153,9 @@
             word-break: break-all;
         }
         .adm-barra {
-            width: 120px;
+            /* mesma largura da linha de etapas: 8 chips de 22px + 7 espaços de 3px */
+            width: calc(8 * 22px + 7 * 3px);
+            max-width: 100%;
             height: 8px;
             margin: 4px 0 6px;
             border-radius: 4px;
@@ -232,7 +234,7 @@
                 text-transform: uppercase;
             }
             .adm-chips {
-                max-width: none;
+                max-width: calc(8 * 22px + 7 * 3px);
             }
         }
 
