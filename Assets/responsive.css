@@ -493,8 +493,31 @@ body.pagina-interna .hero-content h1 {
 }
 
 body.pagina-interna .hero-image img {
+    /* Padrão das imagens das etapas: 550x520, fundo branco */
+    width: 550px;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 550 / 520;
+    object-fit: contain;
+    background: #fff;
+    border: 1px solid #e3e8ef;
     border-radius: 14px;
     box-shadow: 0 14px 34px rgba(0, 43, 94, 0.12);
+}
+
+/* Mantém a proporção 550x520 nas telas menores
+   (substitui o max-height genérico do .hero-image img) */
+@media (max-width: 820px) {
+    body.pagina-interna .hero-image img {
+        width: 400px;
+        max-height: none;
+    }
+}
+
+@media (max-width: 600px) {
+    body.pagina-interna .hero-image img {
+        width: 296px;
+    }
 }
 
 .etapa-badge {

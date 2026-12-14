@@ -307,7 +307,20 @@ mais elaborado (várias seções, "voltar ao topo" próprio etc.).
 ## 🖼️ Imagens
 
 Todas ficam em `Assets/Files/` — uma por página (ver a coluna **Imagem** do
-[mapa](#️-mapa-etapa--arquivo)). Além delas:
+[mapa](#️-mapa-etapa--arquivo)).
+
+**Padrão das imagens das etapas (1 a 15):**
+
+| Item | Valor |
+|---|---|
+| Tamanho | **550 × 520 px** (largura × altura) |
+| Fundo | Branco sólido (`#FFFFFF`), sem transparência |
+| Enquadramento | Conteúdo recortado e centralizado, margem de ~30 px |
+| Renderização | `body.pagina-interna .hero-image img` em `Assets/responsive.css` trava a proporção 550/520 (550 px no desktop, 400 px até 820 px, 296 px até 600 px) |
+
+Ao trocar ou adicionar uma imagem de etapa, siga esse padrão.
+
+Além delas:
 
 | Arquivo | Uso |
 |---|---|
