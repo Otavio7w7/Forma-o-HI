@@ -315,6 +315,8 @@ vazio, o site se comporta como no progresso local.
 | 15 | Conclusão do programa e Desafios | `etapa_final.html` | `ParteFinal.jpg` |
 
 > **Etapa 2 (HIstudio):** o Módulo 1 usa só uma playlist de Texto Estruturado (a antiga "Parte 1" foi retirada) e o Módulo 2, passo 2, aponta para a playlist **Treinamento | OnStudio** do canal HI Tecnologia (substituiu os "Tutoriais Complementares do HIstudio").
+>
+> **Etapa 4 (SPDSW):** o passo "Treinamento na Rede Corporativa" (vídeo em `L:\Corp\...`) foi retirado; os passos seguintes foram renumerados (Módulo 1 vai de 1 a 7).
 | — | Projetos práticos (Parte 2) | `projetos.html` | `HILINO.png` |
 
 ---
