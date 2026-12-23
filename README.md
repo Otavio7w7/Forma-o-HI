@@ -313,6 +313,8 @@ vazio, o site se comporta como no progresso local.
 | 13 | IHMs Alfanuméricas HI Tecnologia | `ihm_alfanumerica.html` | `MMI700.png` |
 | 14 | Comunicação Wireless utilizando Rádios | `radios.html` | `radio.png` |
 | 15 | Conclusão do programa e Desafios | `etapa_final.html` | `ParteFinal.jpg` |
+
+> **Etapa 2 (HIstudio):** o Módulo 1 usa só uma playlist de Texto Estruturado (a antiga "Parte 1" foi retirada) e o Módulo 2, passo 2, aponta para a playlist **Treinamento | OnStudio** do canal HI Tecnologia (substituiu os "Tutoriais Complementares do HIstudio").
 | — | Projetos práticos (Parte 2) | `projetos.html` | `HILINO.png` |
 
 ---
